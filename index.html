@@ -1,11 +1,24 @@
 <!doctype html>
 <html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#eae8ff"><title>Hedging 打卡</title><style>
 *{box-sizing:border-box}body{margin:0;background:#eae8ff radial-gradient(#c6bff4 1.2px,transparent 1.2px) 0 0/18px 18px;color:#211c3c;font:16px system-ui,sans-serif}main{max-width:480px;margin:auto;padding:30px 20px 36px}h1{text-align:center;font-size:clamp(23px,6vw,35px);margin:0;letter-spacing:-.045em}.mascot{display:grid;place-items:center;margin:20px auto 22px;width:88px;height:76px;background:#ffd86b;border:3px solid;border-radius:42% 42% 48% 48%;box-shadow:4px 5px #211c3c;font-size:32px;transform:rotate(-8deg)}button,input{font:inherit;color:inherit}button{cursor:pointer;border:2px solid #211c3c;background:white;border-radius:13px}button:focus-visible,input:focus-visible{outline:3px solid #6547cf;outline-offset:3px}.action{display:block;width:100%;height:69px;font-weight:850;font-size:22px;box-shadow:0 5px #211c3c;margin-bottom:14px}.action:active{transform:translateY(4px);box-shadow:0 1px #211c3c}#yes{background:#b9f285}#no{background:#ffd876}.status{text-align:center;min-height:24px;margin:18px 0 13px;font-weight:650}.panel{border:2px solid;border-radius:20px;background:#fff;padding:15px;box-shadow:4px 4px #211c3c}header,.settings{display:flex;align-items:center;justify-content:space-between;gap:8px}header button{width:39px;height:37px;font-size:23px}h2{font-size:19px;margin:0}.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:11px;text-align:center}.grid span{display:grid;place-items:center;aspect-ratio:1;border-radius:9px;font-size:14px}.grid .day{background:#f0eef8}.grid .done{background:#b9f285}.grid .pending{background:#ffd876}.grid .today{outline:2px solid #211c3c;outline-offset:-2px;font-weight:bold}.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:11px;font-size:13px}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}.settings{margin-top:22px;font-weight:650}input{background:white;border:2px solid;border-radius:10px;padding:6px 8px}.hint{font-size:13px;margin:8px 0 0;color:#51476d}
+main{position:relative;padding-top:76px}
+.calendar-menu{position:absolute;top:16px;right:20px;z-index:1}
+.calendar-menu summary{list-style:none;display:grid;place-items:center;width:44px;height:44px;border:2px solid;border-radius:13px;background:white;cursor:pointer}
+.calendar-menu summary::-webkit-details-marker{display:none}
+.calendar-menu summary:focus-visible{outline:3px solid #6547cf;outline-offset:3px}
+.calendar-menu[open] summary{background:#ffd876}
+.calendar-menu .panel{position:absolute;top:52px;right:0;width:min(360px,calc(100vw - 40px))}
+.calendar-icon{width:19px;height:18px;border:2px solid;border-radius:4px;position:relative}
+.calendar-icon::before{content:'';position:absolute;left:0;right:0;top:4px;border-top:2px solid}
+.calendar-icon::after{content:'';position:absolute;left:4px;right:4px;top:-5px;height:5px;border-inline:2px solid}
 </style></head><body><main>
+<details class="calendar-menu">
+<summary aria-label="打卡日历" title="打卡日历"><span class="calendar-icon" aria-hidden="true"></span></summary>
+<section class="panel" aria-label="打卡日历"><header><button id="prev" aria-label="上个月">‹</button><h2 id="month"></h2><button id="next" aria-label="下个月">›</button></header><div class="grid" id="calendar"></div><div class="legend"><span><i style="background:#b9f285"></i>已设置</span><span><i style="background:#ffd876"></i>还没设置</span><span><i style="background:#f0eef8"></i>未打卡</span></div></section>
+</details>
 <h1>今天设置hedging了吗？</h1><div class="mascot" aria-hidden="true">•ᴗ•</div>
 <button class="action" id="yes">✓　设置了</button><button class="action" id="no">还没有，现在去设置</button>
 <p class="status" id="status" role="status"></p>
-<section class="panel" aria-label="打卡日历"><header><button id="prev" aria-label="上个月">‹</button><h2 id="month"></h2><button id="next" aria-label="下个月">›</button></header><div class="grid" id="calendar"></div><div class="legend"><span><i style="background:#b9f285"></i>已设置</span><span><i style="background:#ffd876"></i>还没设置</span><span><i style="background:#f0eef8"></i>未打卡</span></div></section>
 <div class="settings"><label for="time">每日提醒</label><input id="time" type="time" required></div><p class="hint">到点时若网页在前台，会提醒一次。记录保存在这台设备的浏览器里。</p>
 </main><script>
 const get = id => document.getElementById(id);
