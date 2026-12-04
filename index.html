@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#eae8ff"><title>Hedging 打卡</title><style>
+*{box-sizing:border-box}body{margin:0;background:#eae8ff radial-gradient(#c6bff4 1.2px,transparent 1.2px) 0 0/18px 18px;color:#211c3c;font:16px system-ui,sans-serif}main{max-width:480px;margin:auto;padding:30px 20px 36px}h1{text-align:center;font-size:clamp(23px,6vw,35px);margin:0;letter-spacing:-.045em}.mascot{display:grid;place-items:center;margin:20px auto 22px;width:88px;height:76px;background:#ffd86b;border:3px solid;border-radius:42% 42% 48% 48%;box-shadow:4px 5px #211c3c;font-size:32px;transform:rotate(-8deg)}button,input{font:inherit;color:inherit}button{cursor:pointer;border:2px solid #211c3c;background:white;border-radius:13px}button:focus-visible,input:focus-visible{outline:3px solid #6547cf;outline-offset:3px}.action{display:block;width:100%;height:69px;font-weight:850;font-size:22px;box-shadow:0 5px #211c3c;margin-bottom:14px}.action:active{transform:translateY(4px);box-shadow:0 1px #211c3c}#yes{background:#b9f285}#no{background:#ffd876}.status{text-align:center;min-height:24px;margin:18px 0 13px;font-weight:650}.panel{border:2px solid;border-radius:20px;background:#fff;padding:15px;box-shadow:4px 4px #211c3c}header,.settings{display:flex;align-items:center;justify-content:space-between;gap:8px}header button{width:39px;height:37px;font-size:23px}h2{font-size:19px;margin:0}.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:11px;text-align:center}.grid span{display:grid;place-items:center;aspect-ratio:1;border-radius:9px;font-size:14px}.grid .day{background:#f0eef8}.grid .done{background:#b9f285}.grid .pending{background:#ffd876}.grid .today{outline:2px solid #211c3c;outline-offset:-2px;font-weight:bold}.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:11px;font-size:13px}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}.settings{margin-top:22px;font-weight:650}input{background:white;border:2px solid;border-radius:10px;padding:6px 8px}.hint{font-size:13px;margin:8px 0 0;color:#51476d}
+</style></head><body><main>
+<h1>今天设置hedging了吗？</h1><div class="mascot" aria-hidden="true">•ᴗ•</div>
+<button class="action" id="yes">✓　设置了</button><button class="action" id="no">还没有，现在去设置</button>
+<p class="status" id="status" role="status"></p>
+<section class="panel" aria-label="打卡日历"><header><button id="prev" aria-label="上个月">‹</button><h2 id="month"></h2><button id="next" aria-label="下个月">›</button></header><div class="grid" id="calendar"></div><div class="legend"><span><i style="background:#b9f285"></i>已设置</span><span><i style="background:#ffd876"></i>还没设置</span><span><i style="background:#f0eef8"></i>未打卡</span></div></section>
+<div class="settings"><label for="time">每日提醒</label><input id="time" type="time" required></div><p class="hint">到点时若网页在前台，会提醒一次。记录保存在这台设备的浏览器里。</p>
+</main><script>
+const get = id => document.getElementById(id);
+const storageKey = 'hedging-checkin-v1';
+let state = {days:{}, time:'20:00', prompted:''};
+try { state = {...state, ...JSON.parse(localStorage.getItem(storageKey) || '{}')}; } catch {}
+let storageFailed = false;
+function save(){
+  try { localStorage.setItem(storageKey, JSON.stringify(state)); }
+  catch { storageFailed = true; }
+}
+const pad = n => String(n).padStart(2,'0');
+const key = d => [d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-');
+let activeDay = key(new Date());
+let view = new Date();
+let reminderVisible = false;
+get('time').value = state.time;
+function render(){
+  const today = key(new Date());
+  const answer = state.days[today];
+  const message = storageFailed ? '浏览器无法保存，记录仅保留到关闭网页。' :
+    answer === 'done' ? '今日打卡完成！' :
+    reminderVisible ? '提醒时间到！今天设置 hedging 了吗？' :
+    answer === 'pending' ? '已记下，设置完成后再回来打卡。' : '';
+  if(get('status').textContent !== message) get('status').textContent = message;
+  const year = view.getFullYear();
+  const month = view.getMonth();
+  get('month').textContent = year + ' 年 ' + (month+1) + ' 月';
+  const grid = get('calendar');
+  grid.replaceChildren();
+  function cell(label, className){
+    const el = document.createElement('span');
+    el.textContent = label;
+    el.className = className;
+    grid.append(el);
+    return el;
+  }
+  for(const label of '一二三四五六日') cell(label,'');
+  const offset = (new Date(year,month,1).getDay()+6)%7;
+  for(let i=0;i<offset;i++) cell('','');
+  const count = new Date(year,month+1,0).getDate();
+  for(let n=1;n<=count;n++){
+    const date = key(new Date(year,month,n));
+    const value = state.days[date];
+    const label = value === 'done' ? '已设置' : value === 'pending' ? '还没设置' : '未打卡';
+    const el = cell(n,'day '+ (value || '') + (date === today ? ' today' : ''));
+    el.title = label;
+    el.setAttribute('aria-label', date + ' ' + label);
+    if(date === today) el.setAttribute('aria-current','date');
+  }
+}
+function checkReminder(){
+  const now = new Date();
+  const today = key(now);
+  if(today !== activeDay){ activeDay = today; reminderVisible = false; }
+  const time = pad(now.getHours()) + ':' + pad(now.getMinutes());
+  if(!document.hidden && state.time && time >= state.time && state.prompted !== today && state.days[today] !== 'done'){
+    reminderVisible = true;
+    state.prompted = today;
+    save();
+  }
+  render();
+}
+for(const [id, answer] of [['yes','done'],['no','pending']]){
+  get(id).onclick = () => {
+    const now = new Date();
+    state.days[key(now)] = answer;
+    reminderVisible = false;
+    view = now;
+    save();
+    render();
+  };
+}
+for(const [id, offset] of [['prev',-1],['next',1]]){
+  get(id).onclick = () => { view = new Date(view.getFullYear(),view.getMonth()+offset,1); render(); };
+}
+get('time').onchange = event => {
+  if(!event.target.value){ event.target.value = state.time; return; }
+  state.time = event.target.value;
+  save();
+  checkReminder();
+};
+document.addEventListener('visibilitychange',checkReminder);
+window.addEventListener('focus',checkReminder);
+checkReminder();
+setInterval(checkReminder,15000);
+</script></body></html>
